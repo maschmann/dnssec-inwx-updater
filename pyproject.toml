@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dnssec-inwx-updater"
-version = "1.0.1"
+version = "1.0.3"
 description = "Automatically update INWX DANE TLSA DNS records when Caddy Letsencrypt certificates change"
 readme = "README.md"
 license = { text = "MIT" }

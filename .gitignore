@@ -9,3 +9,4 @@ build/
 .ruff_cache/
 state.json
 config.toml
+.context_db
