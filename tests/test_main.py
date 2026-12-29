@@ -165,3 +165,30 @@ def test_run_logs_warning_when_logout_fails(tmp_path):
     ):
         run(cfg, state)  # must NOT raise
         mock_log.warning.assert_called_once()
+
+
+def test_main_passes_tfa_token_to_run(tmp_path, monkeypatch):
+    cfg = make_config_file(tmp_path)
+    monkeypatch.setattr(
+        sys, "argv", ["dnssec-inwx-updater", "--config", str(cfg), "--tfa-token", "654321"]
+    )
+    with patch("dnssec_inwx_updater.main.run") as mock_run:
+        main()
+        mock_run.assert_called_once_with(cfg, tmp_path / "state.json", tfa_token="654321")
+
+
+def test_run_passes_tfa_token_to_inwx_client(tmp_path):
+    cfg = make_config_file(tmp_path)
+    state = tmp_path / "state.json"
+    mock_client = MagicMock()
+    mock_client.find_tlsa_record.return_value = None
+
+    with (
+        patch("dnssec_inwx_updater.main.hash_cert", return_value="newhash"),
+        patch("dnssec_inwx_updater.main.load_state", return_value={}),
+        patch("dnssec_inwx_updater.main.generate_tlsa_hash", return_value="tlsahash"),
+        patch("dnssec_inwx_updater.main.InwxClient", return_value=mock_client) as mock_inwx,
+        patch("dnssec_inwx_updater.main.save_state"),
+    ):
+        run(cfg, state, tfa_token="654321")
+        assert mock_inwx.call_args.kwargs["tfa_token"] == "654321"

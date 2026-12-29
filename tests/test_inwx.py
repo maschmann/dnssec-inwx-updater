@@ -101,3 +101,23 @@ def test_logout_accepts_code_1500():
     with patch("dnssec_inwx_updater.inwx.ApiClient", return_value=mock_api):
         client = InwxClient(username="user", password="pass")
     client.logout()  # must not raise
+
+
+def test_login_passes_tfa_token():
+    mock_api = MagicMock()
+    mock_api.login.return_value = {"code": 1000}
+    with patch("dnssec_inwx_updater.inwx.ApiClient", return_value=mock_api):
+        InwxClient(username="user", password="pass", tfa_token="123456")
+    mock_api.login.assert_called_once_with(
+        "user", "pass", shared_secret=None, tfa_token="123456"
+    )
+
+
+def test_login_normalizes_empty_tfa_token_to_none():
+    mock_api = MagicMock()
+    mock_api.login.return_value = {"code": 1000}
+    with patch("dnssec_inwx_updater.inwx.ApiClient", return_value=mock_api):
+        InwxClient(username="user", password="pass", tfa_token="")
+    mock_api.login.assert_called_once_with(
+        "user", "pass", shared_secret=None, tfa_token=None
+    )

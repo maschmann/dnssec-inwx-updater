@@ -48,7 +48,7 @@ def create_config(config_path: Path) -> None:
     print("Edit the file and fill in your INWX credentials and domain details.")
 
 
-def run(config_path: Path, state_path: Path) -> None:
+def run(config_path: Path, state_path: Path, tfa_token: str | None = None) -> None:
     cfg = load_config(config_path)
     state = load_state(state_path)
 
@@ -69,6 +69,7 @@ def run(config_path: Path, state_path: Path) -> None:
         password=cfg.inwx.password,
         test_mode=cfg.inwx.test_mode,
         shared_secret=cfg.inwx.shared_secret,
+        tfa_token=tfa_token,
         language=cfg.inwx.language,
     )
     try:
@@ -106,6 +107,11 @@ def main() -> None:
         action="store_true",
         help="Write a template config.toml to the path given by --config and exit.",
     )
+    parser.add_argument(
+        "--tfa-token",
+        default=None,
+        help="One-time 2FA (TOTP) token for manual runs when shared_secret is not configured.",
+    )
     args = parser.parse_args()
 
     config_path = args.config
@@ -116,7 +122,7 @@ def main() -> None:
         return
 
     try:
-        run(config_path, state_path)
+        run(config_path, state_path, tfa_token=args.tfa_token or None)
     except Exception as exc:
         log.error("%s", exc)
         sys.exit(1)

@@ -76,12 +76,39 @@ ttl = 3600
 
 > **Note:** The INWX username is your **login handle**, not your customer number. It is displayed in the top-right corner of the INWX control panel after logging in.
 
+### Two-Factor Authentication (2FA)
+
+If 2FA is enabled on your INWX account and neither `shared_secret` nor `--tfa-token` is provided, login fails with:
+
+```
+ERROR: Api requests two factor challenge but neither shared secret nor current token is given. Aborting.
+```
+
+You have three options to authenticate with a 2FA-enabled account:
+
+1. **Configure `shared_secret` in `config.toml` (recommended for cron / unattended runs):**
+   Uncomment `shared_secret` under `[inwx]` and set it to the base32 TOTP secret from the QR code shown when you enabled 2FA in the INWX control panel. The tool will generate valid 6-digit TOTP codes automatically on each run.
+   - If you no longer have the base32 secret, disable and re-enable 2FA in the INWX control panel, save the secret key (base32 string) shown alongside the QR code, and re-add it to your authenticator app.
+   - Restrict permissions on `config.toml` (e.g. `chmod 600 /etc/dnssec-inwx-updater/config.toml`) since it contains your credentials and TOTP seed.
+
+2. **Use a dedicated INWX API subuser (recommended for least privilege):**
+   Create a separate subuser in the INWX control panel with permissions restricted to DNS management. You can configure that subuser with its own TOTP `shared_secret` (or without 2FA, depending on your security policy) so your main account credentials are not stored on the server.
+
+3. **Pass `--tfa-token` on the CLI (for manual one-off runs):**
+   Supply the current 6-digit code from your authenticator app via `--tfa-token`. Note that `inwx-domrobot` ignores `--tfa-token` if `shared_secret` is already set in `config.toml`.
+
 ## Usage
 
 Run manually:
 
 ```bash
 dnssec-inwx-updater --config /etc/dnssec-inwx-updater/config.toml
+```
+
+Run manually with a one-time 2FA code (when `shared_secret` is not set in `config.toml`):
+
+```bash
+dnssec-inwx-updater --config /etc/dnssec-inwx-updater/config.toml --tfa-token 123456
 ```
 
 Run as a cron job (every 5 minutes):

@@ -13,11 +13,17 @@ class InwxClient:
         password: str,
         test_mode: bool = False,
         shared_secret: str | None = None,
+        tfa_token: str | None = None,
         language: str = "de",
     ) -> None:
         url = self.API_OTE_URL if test_mode else self.API_URL
         self._api = ApiClient(api_url=url, debug_mode=False, language=language)
-        result = self._api.login(username, password, shared_secret=shared_secret)
+        result = self._api.login(
+            username,
+            password,
+            shared_secret=shared_secret,
+            tfa_token=tfa_token or None,
+        )
         if result["code"] != 1000:
             raise RuntimeError(f"INWX login failed: {result.get('msg')}")
 
